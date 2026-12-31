@@ -1,0 +1,439 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private player profile, cumulative arcade stats, unlocked achievements, and preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this profile."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display alias shown inside the app (1-40 chars)."
+        },
+        "highScore": {
+          "type": "integer",
+          "description": "Highest single-run score achieved."
+        },
+        "totalBlood": {
+          "type": "integer",
+          "description": "Cumulative virtual Blood drops collected and earned."
+        },
+        "totalBatFriends": {
+          "type": "integer",
+          "description": "Cumulative Bat Friends rescued."
+        },
+        "totalRuns": {
+          "type": "integer",
+          "description": "Total completed flights."
+        },
+        "bestCombo": {
+          "type": "integer",
+          "description": "Highest combo streak achieved."
+        },
+        "dragonsSurvived": {
+          "type": "integer",
+          "description": "Total Cave Dragon encounters survived."
+        },
+        "inversionsSurvived": {
+          "type": "integer",
+          "description": "Total Upside Down gravity portals passed."
+        },
+        "totalDistance": {
+          "type": "integer",
+          "description": "Total cave distance flown."
+        },
+        "unlockedAchievementIds": {
+          "type": "array",
+          "description": "IDs of unlocked achievements (max 100)."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Whether procedural game sound effects are enabled."
+        },
+        "selectedSkin": {
+          "type": "string",
+          "enum": ["OBSIDIAN", "CRIMSON", "MOONGLOW", "VIOLET", "STORM", "FROST", "MOSS", "ECLIPSE", "SCARLET", "SILVER", "THUNDER", "TOXIC", "AMETHYST", "SOLAR"],
+          "description": "Currently equipped cosmetic bat skin."
+        },
+        "dailyChallengeDay": {
+          "type": "string",
+          "description": "YYYY-MM-DD key for active daily challenge progress."
+        },
+        "dailyChallengeProgress": {
+          "type": "integer",
+          "description": "Current progress toward today's daily challenge objective."
+        },
+        "dailyChallengeClaimedDay": {
+          "type": "string",
+          "description": "YYYY-MM-DD key for the last day the daily challenge reward was claimed."
+        },
+        "dailyQuestProgressMap": {
+          "type": "object",
+          "description": "Map of quest slot keys (q0..q2) to today's numeric progress."
+        },
+        "dailyQuestClaimedIds": {
+          "type": "array",
+          "description": "List of quest slot keys (q0..q2) claimed today."
+        },
+        "lastWeeklyPrizeWeek": {
+          "type": "string",
+          "description": "ISO UTC week key (e.g. 2026-W53) for the most recently awarded Player of the Week prize."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "highScore",
+        "totalBlood",
+        "totalBatFriends",
+        "totalRuns",
+        "bestCombo",
+        "dragonsSurvived",
+        "inversionsSurvived",
+        "totalDistance",
+        "unlockedAchievementIds",
+        "soundEnabled",
+        "selectedSkin",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GameRun": {
+      "title": "GameRun",
+      "description": "Record of a single completed flight run for personal history.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this run."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Points earned in the run."
+        },
+        "blood": {
+          "type": "integer",
+          "description": "Blood drops collected in the run."
+        },
+        "batFriends": {
+          "type": "integer",
+          "description": "Bat Friends rescued in the run."
+        },
+        "bestCombo": {
+          "type": "integer",
+          "description": "Best combo streak in the run."
+        },
+        "dragonsSurvived": {
+          "type": "integer",
+          "description": "Dragons survived in the run."
+        },
+        "inversions": {
+          "type": "integer",
+          "description": "Upside Down portals crossed in the run."
+        },
+        "distance": {
+          "type": "integer",
+          "description": "Distance flown in the run."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "score",
+        "blood",
+        "batFriends",
+        "bestCombo",
+        "dragonsSurvived",
+        "inversions",
+        "distance",
+        "createdAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII leaderboard ranking entry supporting BLOOD, Points, and Bat Friend leaderboards.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "playerName": {
+          "type": "string",
+          "description": "Public alias (no email/PII, 1-30 chars)."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Best single-run score."
+        },
+        "totalBlood": {
+          "type": "integer",
+          "description": "Total virtual Blood collected."
+        },
+        "totalBatFriends": {
+          "type": "integer",
+          "description": "Total Bat Friends rescued."
+        },
+        "skin": {
+          "type": "string",
+          "enum": [
+            "OBSIDIAN", "CRIMSON", "MOONGLOW", "VIOLET", "STORM", "FROST", "MOSS",
+            "ECLIPSE", "SCARLET", "SILVER", "THUNDER", "TOXIC", "AMETHYST", "SOLAR"
+          ],
+          "description": "Equipped cosmetic bat skin."
+        },
+        "avatarPreset": {
+          "type": "string",
+          "description": "Selected profile avatar preset identifier (max 32 chars)."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Player level (1-500) shown in the LEVELS leaderboard."
+        },
+        "weekKey": {
+          "type": "string",
+          "description": "ISO UTC week key (e.g. 2026-W53) for weekly leaderboard resets."
+        },
+        "weeklyGamesPlayed": {
+          "type": "integer",
+          "description": "Games played during weekKey."
+        },
+        "weeklyHighScore": {
+          "type": "integer",
+          "description": "Highest single-run score during weekKey."
+        },
+        "weeklyCoins": {
+          "type": "integer",
+          "description": "Coins collected during weekKey."
+        },
+        "weeklyBlood": {
+          "type": "integer",
+          "description": "Blood collected during weekKey."
+        },
+        "weeklyBatFriends": {
+          "type": "integer",
+          "description": "Bat Friends rescued during weekKey."
+        },
+        "weeklySkinsUnlocked": {
+          "type": "integer",
+          "description": "Bat skins unlocked during weekKey."
+        },
+        "weeklyQuestsAchieved": {
+          "type": "integer",
+          "description": "Daily quests achieved during weekKey."
+        },
+        "weeklyLevel": {
+          "type": "integer",
+          "description": "Weekly player level (0-500) resetting every week."
+        },
+        "prevWeekKey": {
+          "type": "string",
+          "description": "Previous ISO UTC week key saved on rollover so top-3 players can receive prizes even after others play in the new week."
+        },
+        "prevWeekPoints": {
+          "type": "integer",
+          "description": "Snapshot of combined weekly points for prevWeekKey."
+        },
+        "prevWeekBestScore": {
+          "type": "integer",
+          "description": "Snapshot of weekly high score for prevWeekKey."
+        },
+        "prevWeekBlood": {
+          "type": "integer",
+          "description": "Snapshot of weekly blood collected for prevWeekKey."
+        },
+        "prevWeekBatFriends": {
+          "type": "integer",
+          "description": "Snapshot of weekly bat friends rescued for prevWeekKey."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLIC"],
+          "description": "Explicit visibility flag queried by leaderboard lists."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "playerName",
+        "bestScore",
+        "totalBlood",
+        "totalBatFriends",
+        "skin",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BloodChallenge": {
+      "title": "BloodChallenge",
+      "description": "Asynchronous head-to-head arcade score challenge using virtual Blood points only.",
+      "type": "object",
+      "properties": {
+        "creatorId": {
+          "type": "string",
+          "description": "UID of challenger who posted the score."
+        },
+        "creatorName": {
+          "type": "string",
+          "description": "Public alias of challenger."
+        },
+        "creatorScore": {
+          "type": "integer",
+          "description": "Target score posted by challenger."
+        },
+        "wagerBlood": {
+          "type": "integer",
+          "description": "Virtual in-game Blood stakes (5-250)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "ACCEPTED", "COMPLETED"],
+          "description": "Challenge lifecycle status."
+        },
+        "participantUids": {
+          "type": "array",
+          "description": "UIDs participating in the challenge (max 2)."
+        },
+        "opponentId": {
+          "type": "string",
+          "description": "UID of player who accepted the challenge."
+        },
+        "opponentName": {
+          "type": "string",
+          "description": "Public alias of opponent."
+        },
+        "opponentScore": {
+          "type": "integer",
+          "description": "Score achieved by opponent."
+        },
+        "winnerId": {
+          "type": "string",
+          "description": "UID of the winner."
+        },
+        "winnerClaimed": {
+          "type": "boolean",
+          "description": "Whether the 2x Blood escrow payout has been claimed by the winner."
+        },
+        "acceptedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when an opponent accepted and escrowed their wager."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "creatorId",
+        "creatorName",
+        "creatorScore",
+        "wagerBlood",
+        "status",
+        "participantUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "In-app Contact Us support report submitted directly from the game without launching an external email app.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID submitting this report."
+        },
+        "senderEmail": {
+          "type": "string",
+          "description": "Player contact email entered inside the form (3-120 chars)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Player problem description (5-2000 chars)."
+        },
+        "hasAttachment": {
+          "type": "boolean",
+          "description": "Whether a compressed image attachment is included."
+        },
+        "attachmentBase64": {
+          "type": "string",
+          "description": "Optional base64-encoded compressed JPEG thumbnail (max 250000 chars)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN"],
+          "description": "Initial ticket status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when submitted (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "senderEmail",
+        "description",
+        "hasAttachment",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private player profiles and cumulative progress."
+    },
+    "/users/{userId}/runs/{runId}": {
+      "schema": { "$ref": "#/entities/GameRun" },
+      "description": "Player personal flight run history."
+    },
+    "/leaderboards/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Global public-to-signed-in-players leaderboard entries without PII."
+    },
+    "/challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/BloodChallenge" },
+      "description": "Head-to-head virtual Blood score challenges."
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Owner-scoped immutable in-app support tickets submitted from Contact Us."
+    }
+  }
+}

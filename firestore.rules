@@ -1,0 +1,359 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSkin(skin) {
+      return skin in [
+        'OBSIDIAN', 'CRIMSON', 'MOONGLOW', 'VIOLET', 'STORM', 'FROST', 'MOSS',
+        'ECLIPSE', 'SCARLET', 'SILVER', 'THUNDER', 'TOXIC', 'AMETHYST', 'SOLAR'
+      ];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.highScore is int && data.highScore >= 0 && data.highScore <= 10000000 &&
+             data.totalBlood is int && data.totalBlood >= 0 && data.totalBlood <= 10000000 &&
+             data.totalBatFriends is int && data.totalBatFriends >= 0 && data.totalBatFriends <= 1000000 &&
+             data.totalRuns is int && data.totalRuns >= 0 && data.totalRuns <= 1000000 &&
+             data.bestCombo is int && data.bestCombo >= 0 && data.bestCombo <= 100000 &&
+             data.dragonsSurvived is int && data.dragonsSurvived >= 0 && data.dragonsSurvived <= 100000 &&
+             data.inversionsSurvived is int && data.inversionsSurvived >= 0 && data.inversionsSurvived <= 100000 &&
+             data.totalDistance is int && data.totalDistance >= 0 && data.totalDistance <= 100000000 &&
+             data.unlockedAchievementIds is list && data.unlockedAchievementIds.size() <= 100 &&
+             (data.unlockedAchievementIds.size() == 0 || data.unlockedAchievementIds[0] is string) &&
+             (!('coins' in data) || (data.coins is int && data.coins >= 0 && data.coins <= 100000000)) &&
+             (!('unlockedSkins' in data) || (data.unlockedSkins is list && data.unlockedSkins.size() <= 30)) &&
+             (!('extraLives' in data) || (data.extraLives is int && data.extraLives >= 0 && data.extraLives <= 3)) &&
+             (!('shieldCharges' in data) || (data.shieldCharges is int && data.shieldCharges >= 0 && data.shieldCharges <= 3)) &&
+             (!('magnetLevel' in data) || (data.magnetLevel is int && data.magnetLevel >= 0 && data.magnetLevel <= 3)) &&
+             (!('doubleScoreLevel' in data) || (data.doubleScoreLevel is int && data.doubleScoreLevel >= 0 && data.doubleScoreLevel <= 3)) &&
+             (!('boostLastPurchased' in data) || (data.boostLastPurchased is map && data.boostLastPurchased.size() <= 4 && data.boostLastPurchased.keys().hasOnly(['HEART', 'SHIELD', 'MAGNET', 'DOUBLE']))) &&
+             (!('boostLastUsed' in data) || (data.boostLastUsed is map && data.boostLastUsed.size() <= 4 && data.boostLastUsed.keys().hasOnly(['HEART', 'SHIELD', 'MAGNET', 'DOUBLE']))) &&
+             (!('boostDay' in data) || (data.boostDay is string && data.boostDay.size() <= 16)) &&
+             (!('boostPurchasedToday' in data) || (data.boostPurchasedToday is map && data.boostPurchasedToday.size() <= 4 && data.boostPurchasedToday.keys().hasOnly(['HEART', 'SHIELD', 'MAGNET', 'DOUBLE']))) &&
+             (!('boostUsedToday' in data) || (data.boostUsedToday is map && data.boostUsedToday.size() <= 4 && data.boostUsedToday.keys().hasOnly(['HEART', 'SHIELD', 'MAGNET', 'DOUBLE']))) &&
+             data.soundEnabled is bool &&
+             (!('effectsEnabled' in data) || data.effectsEnabled is bool) &&
+             (!('lastRouletteDay' in data) || (data.lastRouletteDay is string && data.lastRouletteDay.size() <= 16)) &&
+             (!('dailyChallengeDay' in data) || (data.dailyChallengeDay is string && data.dailyChallengeDay.size() <= 16)) &&
+             (!('dailyChallengeProgress' in data) || (data.dailyChallengeProgress is int && data.dailyChallengeProgress >= 0 && data.dailyChallengeProgress <= 100000)) &&
+             (!('dailyChallengeClaimedDay' in data) || (data.dailyChallengeClaimedDay is string && data.dailyChallengeClaimedDay.size() <= 16)) &&
+             (!('dailyQuestProgressMap' in data) || (data.dailyQuestProgressMap is map && data.dailyQuestProgressMap.size() <= 6 && data.dailyQuestProgressMap.keys().hasOnly(['q0', 'q1', 'q2', 'q3', 'q4', 'q5']))) &&
+             (!('dailyQuestClaimedIds' in data) || (data.dailyQuestClaimedIds is list && data.dailyQuestClaimedIds.size() <= 6 && (data.dailyQuestClaimedIds.size() == 0 || data.dailyQuestClaimedIds[0] is string))) &&
+             (!('lastWeeklyPrizeWeek' in data) || (data.lastWeeklyPrizeWeek is string && data.lastWeeklyPrizeWeek.size() <= 16)) &&
+             (!('languageCode' in data) || (data.languageCode is string && data.languageCode in ['en', 'ar', 'fr', 'es', 'zh'])) &&
+             (!('avatarPreset' in data) || (data.avatarPreset is string && data.avatarPreset.size() <= 32)) &&
+             isValidSkin(data.selectedSkin) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGameRun(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.score is int && data.score >= 0 && data.score <= 10000000 &&
+             data.blood is int && data.blood >= 0 && data.blood <= 100000 &&
+             data.batFriends is int && data.batFriends >= 0 && data.batFriends <= 10000 &&
+             data.bestCombo is int && data.bestCombo >= 0 && data.bestCombo <= 10000 &&
+             data.dragonsSurvived is int && data.dragonsSurvived >= 0 && data.dragonsSurvived <= 1000 &&
+             data.inversions is int && data.inversions >= 0 && data.inversions <= 10000 &&
+             data.distance is int && data.distance >= 0 && data.distance <= 10000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 30 &&
+             data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 10000000 &&
+             data.totalBlood is int && data.totalBlood >= 0 && data.totalBlood <= 10000000 &&
+             data.totalBatFriends is int && data.totalBatFriends >= 0 && data.totalBatFriends <= 1000000 &&
+             isValidSkin(data.skin) &&
+             (!('avatarPreset' in data) || (data.avatarPreset is string && data.avatarPreset.size() <= 32)) &&
+             (!('level' in data) || (data.level is int && data.level >= 1 && data.level <= 500)) &&
+             (!('weekKey' in data) || (data.weekKey is string && data.weekKey.size() <= 16)) &&
+             (!('weeklyGamesPlayed' in data) || (data.weeklyGamesPlayed is int && data.weeklyGamesPlayed >= 0 && data.weeklyGamesPlayed <= 1000000)) &&
+             (!('weeklyHighScore' in data) || (data.weeklyHighScore is int && data.weeklyHighScore >= 0 && data.weeklyHighScore <= 10000000)) &&
+             (!('weeklyCoins' in data) || (data.weeklyCoins is int && data.weeklyCoins >= 0 && data.weeklyCoins <= 100000000)) &&
+             (!('weeklyBlood' in data) || (data.weeklyBlood is int && data.weeklyBlood >= 0 && data.weeklyBlood <= 10000000)) &&
+             (!('weeklyBatFriends' in data) || (data.weeklyBatFriends is int && data.weeklyBatFriends >= 0 && data.weeklyBatFriends <= 1000000)) &&
+             (!('weeklySkinsUnlocked' in data) || (data.weeklySkinsUnlocked is int && data.weeklySkinsUnlocked >= 0 && data.weeklySkinsUnlocked <= 1000)) &&
+             (!('weeklyQuestsAchieved' in data) || (data.weeklyQuestsAchieved is int && data.weeklyQuestsAchieved >= 0 && data.weeklyQuestsAchieved <= 1000)) &&
+             (!('weeklyLevel' in data) || (data.weeklyLevel is int && data.weeklyLevel >= 0 && data.weeklyLevel <= 500)) &&
+             (!('prevWeekKey' in data) || (data.prevWeekKey is string && data.prevWeekKey.size() <= 16)) &&
+             (!('prevWeekPoints' in data) || (data.prevWeekPoints is int && data.prevWeekPoints >= 0 && data.prevWeekPoints <= 1000000000)) &&
+             (!('prevWeekBestScore' in data) || (data.prevWeekBestScore is int && data.prevWeekBestScore >= 0 && data.prevWeekBestScore <= 10000000)) &&
+             (!('prevWeekBlood' in data) || (data.prevWeekBlood is int && data.prevWeekBlood >= 0 && data.prevWeekBlood <= 10000000)) &&
+             (!('prevWeekBatFriends' in data) || (data.prevWeekBatFriends is int && data.prevWeekBatFriends >= 0 && data.prevWeekBatFriends <= 1000000)) &&
+             data.visibility == 'PUBLIC' &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBloodChallenge(data) {
+      return data.creatorId is string && data.creatorId.size() >= 1 && data.creatorId.size() <= 128 &&
+             data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 30 &&
+             data.creatorScore is int && data.creatorScore >= 1 && data.creatorScore <= 10000000 &&
+             data.wagerBlood is int && data.wagerBlood >= 5 && data.wagerBlood <= 250 &&
+             data.status in ['OPEN', 'ACCEPTED', 'COMPLETED'] &&
+             data.participantUids is list && data.participantUids.size() >= 1 && data.participantUids.size() <= 2 &&
+             data.participantUids[0] is string &&
+             (!('opponentId' in data) || (data.opponentId is string && data.opponentId.size() >= 1 && data.opponentId.size() <= 128)) &&
+             (!('opponentName' in data) || (data.opponentName is string && data.opponentName.size() >= 1 && data.opponentName.size() <= 30)) &&
+             (!('opponentScore' in data) || (data.opponentScore is int && data.opponentScore >= 0 && data.opponentScore <= 10000000)) &&
+             (!('winnerId' in data) || (data.winnerId is string && data.winnerId.size() >= 1 && data.winnerId.size() <= 128)) &&
+             (!('winnerClaimed' in data) || data.winnerClaimed is bool) &&
+             (!('acceptedAt' in data) || (data.acceptedAt is timestamp && data.acceptedAt <= request.time)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.senderEmail is string && data.senderEmail.size() >= 3 && data.senderEmail.size() <= 120 &&
+             data.description is string && data.description.size() >= 5 && data.description.size() <= 2000 &&
+             data.hasAttachment is bool &&
+             (!('attachmentBase64' in data) || (data.attachmentBase64 is string && data.attachmentBase64.size() <= 250000)) &&
+             data.status == 'OPEN' &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // 1. Private User Profile
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'highScore', 'totalBlood', 'totalBatFriends',
+                         'totalRuns', 'bestCombo', 'dragonsSurvived', 'inversionsSurvived',
+                         'totalDistance', 'unlockedAchievementIds', 'soundEnabled', 'selectedSkin',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'highScore', 'totalBlood', 'totalBatFriends',
+                         'totalRuns', 'bestCombo', 'dragonsSurvived', 'inversionsSurvived',
+                         'totalDistance', 'unlockedAchievementIds', 'soundEnabled', 'effectsEnabled', 'selectedSkin',
+                         'coins', 'unlockedSkins', 'extraLives', 'shieldCharges',
+                         'magnetLevel', 'doubleScoreLevel', 'boostLastPurchased', 'boostLastUsed',
+                         'boostDay', 'boostPurchasedToday', 'boostUsedToday',
+                         'lastRouletteDay', 'dailyChallengeDay', 'dailyChallengeProgress', 'dailyChallengeClaimedDay',
+                         'dailyQuestProgressMap', 'dailyQuestClaimedIds', 'lastWeeklyPrizeWeek',
+                         'languageCode', 'avatarPreset',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'highScore', 'totalBlood', 'totalBatFriends',
+                         'totalRuns', 'bestCombo', 'dragonsSurvived', 'inversionsSurvived',
+                         'totalDistance', 'unlockedAchievementIds', 'soundEnabled', 'effectsEnabled', 'selectedSkin',
+                         'coins', 'unlockedSkins', 'extraLives', 'shieldCharges',
+                         'magnetLevel', 'doubleScoreLevel', 'boostLastPurchased', 'boostLastUsed',
+                         'boostDay', 'boostPurchasedToday', 'boostUsedToday',
+                         'lastRouletteDay', 'dailyChallengeDay', 'dailyChallengeProgress', 'dailyChallengeClaimedDay',
+                         'dailyQuestProgressMap', 'dailyQuestClaimedIds', 'lastWeeklyPrizeWeek',
+                         'languageCode', 'avatarPreset',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // 2. Personal Flight Runs Subcollection
+      match /runs/{runId} {
+        allow get: if isValidId(userId) && isValidId(runId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(runId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'score', 'blood', 'batFriends', 'bestCombo',
+                           'dragonsSurvived', 'inversions', 'distance', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'score', 'blood', 'batFriends', 'bestCombo',
+                           'dragonsSurvived', 'inversions', 'distance', 'createdAt'
+                         ]) &&
+                         isValidGameRun(incoming());
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(runId) && isOwner(userId);
+      }
+    }
+
+    // 3. Global Non-PII Leaderboard Entries
+    match /leaderboards/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.visibility == 'PUBLIC';
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'playerName', 'bestScore', 'totalBlood',
+                         'totalBatFriends', 'skin', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'playerName', 'bestScore', 'totalBlood',
+                         'totalBatFriends', 'skin', 'avatarPreset', 'level',
+                         'weekKey', 'weeklyGamesPlayed', 'weeklyHighScore', 'weeklyCoins',
+                         'weeklyBlood', 'weeklyBatFriends', 'weeklySkinsUnlocked',
+                         'weeklyQuestsAchieved', 'weeklyLevel',
+                         'prevWeekKey', 'prevWeekPoints', 'prevWeekBestScore', 'prevWeekBlood', 'prevWeekBatFriends',
+                         'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt <= request.time &&
+                       isValidLeaderboardEntry(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'playerName', 'bestScore', 'totalBlood', 'totalBatFriends', 'skin', 'avatarPreset', 'level',
+                         'weekKey', 'weeklyGamesPlayed', 'weeklyHighScore', 'weeklyCoins',
+                         'weeklyBlood', 'weeklyBatFriends', 'weeklySkinsUnlocked',
+                         'weeklyQuestsAchieved', 'weeklyLevel',
+                         'prevWeekKey', 'prevWeekPoints', 'prevWeekBestScore', 'prevWeekBlood', 'prevWeekBatFriends',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // 4. Head-to-Head Virtual Blood Challenges
+    match /challenges/{challengeId} {
+      allow get: if isValidId(challengeId) && isSignedIn() &&
+                    (existing().status == 'OPEN' || request.auth.uid in existing().participantUids);
+      allow list: if isSignedIn() &&
+                     (resource.data.status == 'OPEN' || request.auth.uid in resource.data.participantUids);
+
+      allow create: if isValidId(challengeId) &&
+                       isSignedIn() &&
+                       incoming().creatorId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().participantUids.size() == 1 &&
+                       incoming().participantUids[0] == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'creatorId', 'creatorName', 'creatorScore', 'wagerBlood',
+                         'status', 'participantUids', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'creatorId', 'creatorName', 'creatorScore', 'wagerBlood',
+                         'status', 'participantUids', 'winnerClaimed', 'createdAt', 'updatedAt'
+                       ]) &&
+                       (!('winnerClaimed' in incoming()) || incoming().winnerClaimed == false) &&
+                       incoming().createdAt <= request.time &&
+                       isValidBloodChallenge(incoming());
+
+      // Three strict state-machine transitions for Blood Arena escrow:
+      // 1) OPEN -> ACCEPTED (opponent locks their matching wager)
+      // 2) ACCEPTED -> COMPLETED (assigned opponent submits final score & winner)
+      // 3) COMPLETED winnerClaimed: false -> true (winner claims 2x escrow once)
+      allow update: if isValidId(challengeId) &&
+                       isSignedIn() &&
+                       isValidBloodChallenge(incoming()) &&
+                       incoming().creatorId == existing().creatorId &&
+                       incoming().creatorName == existing().creatorName &&
+                       incoming().creatorScore == existing().creatorScore &&
+                       incoming().wagerBlood == existing().wagerBlood &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (
+                           existing().status == 'OPEN' &&
+                           incoming().status == 'ACCEPTED' &&
+                           request.auth.uid != existing().creatorId &&
+                           incoming().opponentId == request.auth.uid &&
+                           incoming().participantUids.size() == 2 &&
+                           incoming().participantUids[0] == existing().creatorId &&
+                           incoming().participantUids[1] == request.auth.uid &&
+                           (!('winnerClaimed' in incoming()) || incoming().winnerClaimed == false) &&
+                           incoming().acceptedAt is timestamp &&
+                           incoming().acceptedAt <= request.time &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'opponentId', 'opponentName', 'participantUids', 'acceptedAt', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           existing().status == 'ACCEPTED' &&
+                           existing().opponentId == request.auth.uid &&
+                           incoming().status == 'COMPLETED' &&
+                           incoming().opponentId == existing().opponentId &&
+                           incoming().opponentName == existing().opponentName &&
+                           incoming().participantUids == existing().participantUids &&
+                           (!('acceptedAt' in existing()) || incoming().acceptedAt == existing().acceptedAt) &&
+                           incoming().winnerId in [existing().creatorId, request.auth.uid] &&
+                           incoming().winnerClaimed == (incoming().winnerId == request.auth.uid) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'opponentScore', 'status', 'winnerId', 'winnerClaimed', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           existing().status == 'COMPLETED' &&
+                           incoming().status == 'COMPLETED' &&
+                           existing().winnerId == request.auth.uid &&
+                           (!('winnerClaimed' in existing()) || existing().winnerClaimed == false) &&
+                           incoming().winnerClaimed == true &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'winnerClaimed', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isValidId(challengeId) &&
+                       isSignedIn() &&
+                       existing().creatorId == request.auth.uid &&
+                       existing().status == 'OPEN';
+    }
+
+    // 5. In-App Contact Us Support Tickets (submit-only, immutable, owner-readable)
+    match /support_tickets/{ticketId} {
+      allow get: if isValidId(ticketId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isValidId(ticketId) &&
+                       isSignedIn() &&
+                       incoming().keys().hasAll([
+                         'userId', 'senderEmail', 'description', 'hasAttachment', 'status', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'senderEmail', 'description', 'hasAttachment', 'attachmentBase64', 'status', 'createdAt'
+                       ]) &&
+                       isValidSupportTicket(incoming());
+
+      allow update, delete: if false;
+    }
+  }
+}

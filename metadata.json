@@ -1,0 +1,8 @@
+{
+  "name": "MOONBATS.v1",
+  "description": "Mini Arcade Game\nNavigate storm-lit caves as a fearless bat, collect blood drops, survive the dragon, and climb global leaderboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

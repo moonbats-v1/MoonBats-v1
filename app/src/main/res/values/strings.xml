@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">MOONBATS</string>
+    <string name="game_subtitle">UPSIDE DOWN</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="create_account">Play as Guest</string>
+    <string name="guest_sign_in_hint">Guest saves progress on this device. Google syncs leaderboards and Arena duels.</string>
+    <string name="switch_to_google">Switch to Google Sign-In</string>
+    <string name="play_action">PLAY</string>
+    <string name="fly_again">FLY AGAIN</string>
+    <string name="back_to_menu">MAIN MENU</string>
+    <string name="nav_play">Play</string>
+    <string name="nav_ranks">Ranks</string>
+    <string name="nav_trophies">Trophies</string>
+    <string name="nav_arena">Arena</string>
+    <string name="nav_how_to_play">How to Play</string>
+    <string name="nav_notifications">Notifications</string>
+    <string name="nav_contact_us">Contact Us</string>
+    <string name="tab_blood">BLOOD</string>
+    <string name="tab_points">Points</string>
+    <string name="tab_bat_friend">Bat Friend</string>
+    <string name="tap_to_flap">TAP TO FLAP</string>
+    <string name="upside_down_alert">UPSIDE DOWN</string>
+    <string name="dragon_alert">DRAGON INCOMING</string>
+    <string name="shield_active">MOON SHIELD</string>
+    <string name="pause_title">PAUSE</string>
+    <string name="resume_action">CONTINUE</string>
+    <string name="quit_action">END RUN</string>
+    <string name="game_over_title">GAME OVER</string>
+    <string name="new_best_badge">NEW BEST</string>
+    <string name="sign_out">Sign out</string>
+    <string name="retry">Retry</string>
+</resources>
