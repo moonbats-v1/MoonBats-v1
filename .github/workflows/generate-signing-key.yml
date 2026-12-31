@@ -1,0 +1,49 @@
+name: Generate Signing Key (One-Time)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate-key:
+    name: Create Debug Signing Key & Print SHA-1
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Generate new debug keystore
+        run: |
+          mkdir -p key-out
+          keytool -genkeypair -noprompt \
+            -keystore key-out/debug.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Moonbats,C=US"
+
+          base64 -w 0 key-out/debug.keystore > key-out/DEBUG_KEYSTORE_BASE64.txt
+          keytool -list -v -keystore key-out/debug.keystore -storepass android -alias androiddebugkey \
+            | grep -iE 'SHA1:|SHA256:' > key-out/SHA1_FOR_FIREBASE.txt
+
+          echo "### Copy these values once" >> "$GITHUB_STEP_SUMMARY"
+          echo "1. Add the **SHA1** below to **Firebase Console -> Project Settings -> Android app (\`com.aistudio.moonbats.mvnkuq\`) -> Add fingerprint**." >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat key-out/SHA1_FOR_FIREBASE.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "2. Download the **\`signing-key-setup\`** artifact below, open **\`DEBUG_KEYSTORE_BASE64.txt\`**, and paste it into GitHub Secret **\`DEBUG_KEYSTORE_BASE64\`**." >> "$GITHUB_STEP_SUMMARY"
+          echo "3. Delete the **\`signing-key-setup\`** artifact after saving the secret." >> "$GITHUB_STEP_SUMMARY"
+
+          cat key-out/SHA1_FOR_FIREBASE.txt
+
+      - name: Upload one-time key setup files
+        uses: actions/upload-artifact@v4
+        with:
+          name: signing-key-setup
+          path: |
+            key-out/DEBUG_KEYSTORE_BASE64.txt
+            key-out/SHA1_FOR_FIREBASE.txt
+          retention-days: 1
