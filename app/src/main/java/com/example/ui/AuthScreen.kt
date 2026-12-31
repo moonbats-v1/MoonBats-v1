@@ -53,6 +53,8 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import com.example.R
 import com.example.ui.theme.ArcadeDisplayFontFamily
 import com.example.ui.theme.BloodBright
@@ -78,6 +80,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 tailrec fun Context?.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -165,7 +168,13 @@ fun onGoogleSignInClicked(
             val cred = credentialManager.getCredential(activity, request).credential
             if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+                val authResult = withTimeoutOrNull(15_000L) {
+                    Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+                }
+                if (authResult == null) {
+                    onAuthError("Sign-in timed out. Check your internet connection and try again.")
+                    return@launch
+                }
                 onAuthSuccess()
             } else {
                 onAuthError("Unexpected credential type")
@@ -175,9 +184,21 @@ fun onGoogleSignInClicked(
             onAuthCancelled()
         } catch (e: CancellationException) {
             throw e
+        } catch (e: NoCredentialException) {
+            Log.e("Auth", "No Google credential available", e)
+            onAuthError("No Google account available for this app build. Check your app signing SHA-1 in Firebase, or play as Guest.")
+        } catch (e: GetCredentialException) {
+            Log.e("Auth", "Credential Manager error: ${e.type} - ${e.message}", e)
+            val detail = e.errorMessage?.toString().orEmpty()
+            val friendly = if (detail.contains("28444") || detail.contains("DEVELOPER_ERROR") || detail.contains("10")) {
+                "Google Sign-In rejected this APK's signing key (SHA-1 mismatch). Add DEBUG_KEYSTORE_BASE64 in GitHub Secrets or register this build's SHA-1 in Firebase."
+            } else {
+                detail.ifBlank { e.localizedMessage ?: "Google Sign-In failed. Please try again." }
+            }
+            onAuthError(friendly)
         } catch (e: Exception) {
             Log.e("Auth", "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "Sign in failed")
+            onAuthError(e.localizedMessage ?: "Sign in failed. Please try again.")
         }
     }
 }
@@ -219,13 +240,15 @@ fun AuthScreen(
     LaunchedEffect(Unit) {
         // Defer Credential Manager IPC until well after the initial SurfaceSyncGroup completes
         delay(1200L)
-        attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            onAuthSuccess = onAuthSuccess,
-            onUnauthenticated = { },
-            scope = scope,
-        )
+        if (!isLoading) {
+            attemptAutoSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                onAuthSuccess = onAuthSuccess,
+                onUnauthenticated = { },
+                scope = scope,
+            )
+        }
     }
 
     Box(modifier = modifier.fillMaxSize().background(VoidMidnight)) {

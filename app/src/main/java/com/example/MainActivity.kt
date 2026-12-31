@@ -103,6 +103,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private enum class AppTab(
@@ -610,6 +611,13 @@ private fun AuthenticatedMoonbatsApp(
     val lastWeeklyPrizeAward by viewModel.lastWeeklyPrizeAward.collectAsStateWithLifecycle()
     val pendingSyncCount by viewModel.pendingSyncCount.collectAsStateWithLifecycle()
     val arenaActionInFlight by viewModel.arenaActionInFlight.collectAsStateWithLifecycle()
+    val isProfileBootstrapped by viewModel.isProfileBootstrapped.collectAsStateWithLifecycle()
+    var loadingTimedOut by remember(currentUserId) { mutableStateOf(false) }
+
+    LaunchedEffect(currentUserId) {
+        delay(4500L)
+        loadingTimedOut = true
+    }
 
     var currentTab by remember { mutableStateOf(AppTab.PLAY) }
     var isPlaying by remember { mutableStateOf(false) }
@@ -774,7 +782,7 @@ private fun AuthenticatedMoonbatsApp(
         snackbarHostState = snackbarHostState,
     ) {
         when {
-            profileState is UiState.Loading -> {
+            profileState is UiState.Loading && !isProfileBootstrapped && !loadingTimedOut -> {
                 MoonbatsLoadingOverlay(
                     skin = profile.skin,
                     modifier = Modifier.fillMaxSize(),
