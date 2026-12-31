@@ -98,40 +98,6 @@ Navigate storm-lit caverns as a fearless bat, collect blood drops and coins, res
 
 ---
 
-## Getting Started
-
-### Local Build
-
-1. Clone this repository.
-2. Place your Firebase **`google-services.json`** in `app/google-services.json`.
-3. Ensure your debug keystore (`debug.keystore`) is present at the project root (matching your SHA-1 registered in Firebase for Google Sign-In).
-4. Build the debug APK:
-   ```bash
-   ./gradlew :app:assembleDebug
-   ```
-   Output APK: `app/build/outputs/apk/debug/app-debug.apk`
-
-### GitHub Actions Automated APK Builds
-
-This repository includes two workflows under `.github/workflows/`:
-
-1. **`build-apk.yml` — Build Moonbats APK**
-   - Triggers automatically on pushes to `main`/`master` or manually via **Actions → Run workflow**.
-   - Builds `Moonbats-test.apk`, uploads it as an Actions artifact (`Moonbats-test-apk`), and publishes it to the rolling **`latest-test`** GitHub Release.
-2. **`generate-signing-key.yml` — Generate Signing Key (One-Time)**
-   - Manual helper workflow to create a permanent debug signing keystore and print its `SHA-1` / `SHA-256` fingerprints for Firebase.
-
-#### Required Repository Secrets
-
-Configure these under **Settings → Secrets and variables → Actions**:
-
-| Secret | Purpose |
-| --- | --- |
-| `GOOGLE_SERVICES_JSON` | Full contents of `app/google-services.json` so Google Sign-In and Firestore work in CI builds |
-| `DEBUG_KEYSTORE_BASE64` | Base64-encoded `debug.keystore` matching the SHA-1 registered in Firebase Console |
-
----
-
 ## Firestore Security Rules Testing
 
 Security rules enforce owner-only profile/run/ticket writes, strict Blood Arena state transitions (`OPEN → ACCEPTED → COMPLETED → claimed`), bounded field validation, and filtered public leaderboard reads.
