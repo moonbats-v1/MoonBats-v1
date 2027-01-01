@@ -10,6 +10,7 @@ import com.example.data.BoostType
 import com.example.data.DailyChallengeSystem
 import com.example.data.GameRun
 import com.example.data.LeaderboardEntry
+import com.example.data.LevelSystem
 import com.example.data.MoonbatsRepository
 import com.example.data.PendingRun
 import com.example.data.PendingRunSyncQueue
@@ -67,6 +68,9 @@ class MainViewModel(
     private val claimingChallengeIds = mutableSetOf<String>()
     private val claimingWeeklyPrizeKeys = mutableSetOf<String>()
     private var latestLeaderboardEntries: List<LeaderboardEntry> = emptyList()
+    private var hasLeaderboardSnapshot: Boolean = false
+    private var lastSyncedLeaderboardSig: String? = null
+    private var syncLeaderboardInFlight: Boolean = false
     private var lastSubmittedRunId: String? = null
 
     val profileState: StateFlow<UiState<UserProfile?>> = repository.observeProfile(currentUserId)
@@ -170,6 +174,7 @@ class MainViewModel(
                 _isProfileBootstrapped.value = true
                 retryPendingSync()
                 checkAndClaimWeeklyPrize(latestLeaderboardEntries)
+                syncLeaderboardIfNeeded(profile)
             }.onFailure { err ->
                 _statusMessage.value = err.message ?: "Playing offline — cloud profile will sync later."
                 _isProfileBootstrapped.value = true
@@ -181,6 +186,7 @@ class MainViewModel(
                 if (state is UiState.Success && state.data != null) {
                     cachedProfile = state.data
                     checkAndClaimWeeklyPrize(latestLeaderboardEntries)
+                    syncLeaderboardIfNeeded(state.data)
                 }
             }
         }
@@ -190,7 +196,9 @@ class MainViewModel(
             leaderboardState.collect { state ->
                 if (state is UiState.Success) {
                     latestLeaderboardEntries = state.data
+                    hasLeaderboardSnapshot = true
                     checkAndClaimWeeklyPrize(state.data)
+                    syncLeaderboardIfNeeded(cachedProfile)
                 }
             }
         }
@@ -216,6 +224,54 @@ class MainViewModel(
 
     fun consumeWeeklyPrizeAward() {
         _lastWeeklyPrizeAward.value = null
+    }
+
+    /**
+     * Keeps `/leaderboards/{currentUserId}` aligned with the player's exact live profile
+     * (blood balance after spending, slowed level progression, bat friends balance, score, name, avatar, skin).
+     */
+    private fun syncLeaderboardIfNeeded(profile: UserProfile) {
+        if (!_isProfileBootstrapped.value || syncLeaderboardInFlight) return
+        val safeName = profile.displayName.trim().take(30).ifBlank { "NightWing" }
+        val safeSkin = BatSkin.fromNameSafe(profile.selectedSkin).name
+        val safeAvatar = profile.avatarPreset.trim().take(32)
+        val safeLevel = LevelSystem.progressFor(profile).level.coerceIn(LevelSystem.MIN_LEVEL, LevelSystem.MAX_LEVEL)
+        val safeBlood = profile.totalBlood.coerceIn(0L, 10_000_000L)
+        val safeFriends = profile.totalBatFriends.coerceIn(0L, 1_000_000L)
+        val safeScore = profile.highScore.coerceIn(0L, 10_000_000L)
+        val sig = "$safeName|$safeScore|$safeBlood|$safeFriends|$safeSkin|$safeAvatar|$safeLevel"
+
+        if (hasLeaderboardSnapshot) {
+            val myEntry = latestLeaderboardEntries.firstOrNull { it.userId == currentUserId }
+            val alreadyMatches = myEntry != null &&
+                myEntry.playerName == safeName &&
+                myEntry.bestScore >= safeScore &&
+                myEntry.totalBlood == safeBlood &&
+                myEntry.totalBatFriends == safeFriends &&
+                myEntry.skin == safeSkin &&
+                myEntry.avatarPreset == safeAvatar &&
+                myEntry.level == safeLevel
+            if (alreadyMatches) {
+                lastSyncedLeaderboardSig = sig
+                return
+            }
+        } else if (sig == lastSyncedLeaderboardSig) {
+            return
+        }
+
+        if (sig == lastSyncedLeaderboardSig && !hasLeaderboardSnapshot) return
+
+        syncLeaderboardInFlight = true
+        viewModelScope.launch {
+            try {
+                repository.syncProfileToLeaderboard(currentUserId, profile)
+                    .onSuccess {
+                        lastSyncedLeaderboardSig = sig
+                    }
+            } finally {
+                syncLeaderboardInFlight = false
+            }
+        }
     }
 
     fun checkAndClaimWeeklyPrize(entries: List<LeaderboardEntry> = latestLeaderboardEntries) {

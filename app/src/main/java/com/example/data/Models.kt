@@ -312,11 +312,11 @@ object LevelSystem {
         return scoreXp + runsXp + distanceXp + bloodXp + friendsXp + dragonsXp + inversionsXp + questXp
     }
 
-    /** Cumulative XP required to reach [level] (LVL 1 = 0 XP, LVL 500 = 8,774,915 XP). */
+    /** Cumulative XP required to reach [level] (LVL 1 = 0 XP, LVL 2 = 800 XP, LVL 5 = 5,600 XP, LVL 500 = 50,099,400 XP). */
     fun cumulativeXpForLevel(level: Int): Long {
         val clamped = level.coerceIn(MIN_LEVEL, MAX_LEVEL)
         val n = (clamped - 1).toLong()
-        return n * n * 35L + n * 120L
+        return n * n * 200L + n * 600L
     }
 
     fun progressFor(profile: UserProfile): LevelProgress {

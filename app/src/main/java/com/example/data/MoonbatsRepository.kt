@@ -468,6 +468,82 @@ class MoonbatsRepository(
     }
 
     /**
+     * Synchronizes the player's exact live profile snapshot (blood balance, level, bat friends,
+     * best score, name, avatar, skin) to `/leaderboards/{uid}` without modifying weekly podium counters.
+     */
+    suspend fun syncProfileToLeaderboard(
+        userId: String,
+        profile: UserProfile,
+    ): Result<Unit> {
+        val path = "leaderboards/$userId"
+        return try {
+            val uid = requireUserId()
+            check(uid == userId) { "Signed-in user mismatch" }
+            val lbRef = db.collection("leaderboards").document(uid)
+            val snap = lbRef.get().await()
+            val safeName = profile.displayName.trim().take(30).ifBlank { "NightWing" }
+            val safeSkin = BatSkin.fromNameSafe(profile.selectedSkin).name
+            val safeAvatar = profile.avatarPreset.trim().take(32)
+            val safeLevel = LevelSystem.progressFor(profile).level.coerceIn(LevelSystem.MIN_LEVEL, LevelSystem.MAX_LEVEL)
+            val safeBlood = profile.totalBlood.coerceIn(0L, 10_000_000L)
+            val safeFriends = profile.totalBatFriends.coerceIn(0L, 1_000_000L)
+            val safeScore = profile.highScore.coerceIn(0L, 10_000_000L)
+
+            if (snap.exists()) {
+                val existingBest = (snap.getLong("bestScore") ?: 0L).coerceIn(0L, 10_000_000L)
+                lbRef.update(
+                    mapOf(
+                        "playerName" to safeName,
+                        "bestScore" to maxOf(existingBest, safeScore),
+                        "totalBlood" to safeBlood,
+                        "totalBatFriends" to safeFriends,
+                        "skin" to safeSkin,
+                        "avatarPreset" to safeAvatar,
+                        "level" to safeLevel,
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                    ),
+                ).await()
+            } else {
+                lbRef.set(
+                    mapOf(
+                        "userId" to uid,
+                        "playerName" to safeName,
+                        "bestScore" to safeScore,
+                        "totalBlood" to safeBlood,
+                        "totalBatFriends" to safeFriends,
+                        "skin" to safeSkin,
+                        "avatarPreset" to safeAvatar,
+                        "level" to safeLevel,
+                        "weekKey" to WeekCalendar.currentWeekKey().take(16),
+                        "weeklyGamesPlayed" to 0L,
+                        "weeklyHighScore" to 0L,
+                        "weeklyCoins" to 0L,
+                        "weeklyBlood" to 0L,
+                        "weeklyBatFriends" to 0L,
+                        "weeklySkinsUnlocked" to 0L,
+                        "weeklyQuestsAchieved" to 0L,
+                        "weeklyLevel" to 0,
+                        "prevWeekKey" to "",
+                        "prevWeekPoints" to 0L,
+                        "prevWeekBestScore" to 0L,
+                        "prevWeekBlood" to 0L,
+                        "prevWeekBatFriends" to 0L,
+                        "visibility" to "PUBLIC",
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                    ),
+                ).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    /**
      * Atomically records a completed run using [runId] as the Firestore document ID so retries
      * and offline-queue flushes never double-grant scores, Coins, Blood, achievements, or duel payouts.
      *

@@ -128,7 +128,7 @@ fun RanksScreen(
                         color = MoonSilver,
                     )
                     Text(
-                        "Weekly BLOOD, LEVELS, and BAT FRIENDS standings",
+                        "Live BLOOD, LEVELS, and BAT FRIENDS standings",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MoonMuted,
                     )
@@ -249,16 +249,18 @@ fun RanksScreen(
                     val sorted = remember(leaderboardState.data, selectedCategory, currentWeekKey) {
                         when (selectedCategory) {
                             LeaderboardCategory.BLOOD -> leaderboardState.data.sortedWith(
-                                compareByDescending<LeaderboardEntry> { it.displayBlood(currentWeekKey) }
+                                compareByDescending<LeaderboardEntry> { it.totalBlood.coerceAtLeast(0L) }
+                                    .thenByDescending { it.resolvedLevel }
                                     .thenByDescending { it.weeklyPoints(currentWeekKey) },
                             )
                             LeaderboardCategory.LEVELS -> leaderboardState.data.sortedWith(
-                                compareByDescending<LeaderboardEntry> { it.displayLevel(currentWeekKey) }
-                                    .thenByDescending { it.displayBlood(currentWeekKey) }
-                                    .thenByDescending { it.displayBatFriends(currentWeekKey) },
+                                compareByDescending<LeaderboardEntry> { it.resolvedLevel }
+                                    .thenByDescending { it.totalBlood.coerceAtLeast(0L) }
+                                    .thenByDescending { it.totalBatFriends.coerceAtLeast(0L) },
                             )
                             LeaderboardCategory.BAT_FRIENDS -> leaderboardState.data.sortedWith(
-                                compareByDescending<LeaderboardEntry> { it.displayBatFriends(currentWeekKey) }
+                                compareByDescending<LeaderboardEntry> { it.totalBatFriends.coerceAtLeast(0L) }
+                                    .thenByDescending { it.resolvedLevel }
                                     .thenByDescending { it.weeklyPoints(currentWeekKey) },
                             )
                         }
@@ -680,9 +682,9 @@ private fun LeaderboardRow(
         else -> MoonMuted
     }
     val metricValue = when (category) {
-        LeaderboardCategory.BLOOD -> "${entry.displayBlood(currentWeekKey)}"
-        LeaderboardCategory.LEVELS -> "LVL ${entry.displayLevel(currentWeekKey)}"
-        LeaderboardCategory.BAT_FRIENDS -> "${entry.displayBatFriends(currentWeekKey)}"
+        LeaderboardCategory.BLOOD -> "${entry.totalBlood.coerceAtLeast(0L)}"
+        LeaderboardCategory.LEVELS -> "LVL ${entry.resolvedLevel}"
+        LeaderboardCategory.BAT_FRIENDS -> "${entry.totalBatFriends.coerceAtLeast(0L)}"
     }
     val metricIcon = when (category) {
         LeaderboardCategory.BLOOD -> Icons.Rounded.WaterDrop
